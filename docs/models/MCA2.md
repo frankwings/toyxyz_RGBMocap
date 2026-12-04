@@ -16,13 +16,12 @@ than GEM-X on human clips (limb error, jitter and floor contact).
   each leg is pulled so its paw reaches the predicted paw (FABRIK), and one
   rotation per joint is solved from the positions. MCA2's own rotation branch is
   not used; on custom rigs it does not follow its position output.
-- **The root does not travel.** MCA2 crops every frame to the subject and
-  predicts root-relative joints with Y up, so there is no camera or world path.
-  RGB MoCap keeps the root horizontally at the origin and places the clip's
-  lowest paws on the floor with one constant offset. Motion Correction is not
-  available for MCA2 results yet.
-- Paws slide more than in the source and may not touch the floor in sitting
-  poses.
+- **The original result has no root travel.** MCA2 crops every frame to the
+  subject and predicts root-relative joints with Y up, so there is no camera or
+  world path. RGB MoCap keeps the root horizontally at the origin and places
+  the clip's lowest paws on the floor with one constant offset. Paws slide and
+  may hover in sitting poses. Optional [Motion Correction](#motion-correction-for-custom-rigs)
+  rebuilds the path from planted paws and pins them.
 
 ## Setup
 
@@ -65,6 +64,33 @@ up behind the root, the facing is reversed and the log says so. If your rig
 has no such names, the check is skipped; set the facing explicitly when the
 captured motion moves backwards.
 
+## Motion Correction for custom rigs
+
+Check **Enable Correction** before **Reconstruct 3D**, or click **Apply
+Correction** later. It is off by default and writes a separate corrected motion;
+the original stays available. It is a separate N-leg path; human correction,
+its presets and contact locks are unchanged and do not apply here.
+
+1. **Contacts**: the rig's low leaf joints (paws, hooves), or the joints named in
+   **Contact Joints**. A joint is planted when it is within 3 % of the rig height
+   of the lowest one and moves with the other planted joints, or when it is
+   within 15 % and nearly still relative to the body (a settled paw, for example
+   the front paws of a sitting dog). A paw held still in the air close to the
+   floor is settled too; name the contact joints to avoid that.
+2. **Root path**: the horizontal motion that keeps planted joints still (median
+   across legs), carried through short flight phases; the height puts the
+   planted joints on the floor.
+3. **Pinning**: each planted joint holds its first planted position on the floor;
+   its last three bones follow by FABRIK, blended over three frames at each end.
+4. No joint goes below the floor, and rotations are solved again so the rig stays
+   rigid.
+
+The floor is the horizontal plane through the planted joints; MCA2's Y axis is
+gravity. The corrected motion is `mca2-corrected-world.npy`, with planted flags
+in `mca2-contacts.npz` and a report (root travel, joint change) in
+`mca2-correction.json`. A camera that pans with the subject turns into root
+travel; it cannot be told apart from the image alone.
+
 ## Reconstruct and export
 
 1. Open the video, choose the trim, select the rig FBX and enter the **Subject**
@@ -72,7 +98,8 @@ captured motion moves backwards.
 2. Click **Reconstruct 3D**. The viewport shows the rig's bones.
 3. Export **FBX** or **BVH** (Generic profile, the rig's own rest pose). UE5
    Mannequin, Biped, symmetric rest, the FBX compatibility pass and Blender
-   bundles are not offered for MCA2 rigs.
+   bundles are not offered for MCA2 rigs. Export uses the corrected motion when
+   it is selected and current.
 
 The result folder holds `mca2-world.npy` (per-frame joint-to-world transforms
 in metres), `mca2-rig.npz`, the scaled MCA2 prediction `mca2-prediction.npy`,
@@ -82,8 +109,11 @@ CLI:
 
 ```bat
 RGBMoCapCLI.cmd reconstruct dog.mp4 --model mca2 --mca2-rig MyDog.fbx --mca2-prompt dog --json
+RGBMoCapCLI.cmd correct <project> --model mca2 [--mca2-contacts paw_L,paw_R]
 RGBMoCapCLI.cmd export <project> --model mca2 --format bvh --output dog.bvh
 ```
+
+`reconstruct --correction` applies the correction right after reconstruction.
 
 `--mca2-facing` accepts `auto`, `y-` (Blender front), `y+`, `x+`, `x-`, `z+`,
 `z-`. `--mca2-mask-video` replaces SAM 3.1 with a white-on-black mask video of

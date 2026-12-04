@@ -214,7 +214,10 @@ rotations from MCA2's positions in `mca2_solve.py` (NumPy only). Never load
 RMBG-1.4: the worker stubs MCA2's RMBG module and passes a callable that
 fails if a frame lacks alpha. `mca2_result.py` reads the committed result
 without Torch; `mca2_export.py` writes FBX/BVH through `skeleton_export.py`,
-which GEM-X shares. MCA2 results have no SMPL preview or Motion Correction.
+which GEM-X shares. MCA2 results have no SMPL preview. Their optional Motion
+Correction is `custom_rig_correction.py` (any number of legs, NumPy only, run
+by `mca2_correct.py` in the base runtime). Never route human results through
+it; the SMPL and SOMA correction paths stay unchanged.
 
 ### GEM-X support
 
