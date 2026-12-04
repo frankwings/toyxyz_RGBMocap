@@ -100,7 +100,7 @@ def _arm_bind(names, parents, rest, basis, rest_pose):
 
 def write(path, names, parents, rest, rest_frames, display, tip_local, frames, fps,
           transform=None, progress=lambda *args:None, rig_name='SourceAnimation', prepend_tpose=False,symmetric_bind=None,
-          expected_bones=52, rest_pose=None, animated_joint_positions=False):
+          expected_bones=52, rest_pose=None, animated_joint_positions=False, root_name='Hips'):
     """Write one committed mapped take; working rotation arrays are one bone wide."""
     from .person_names import validate_name
     rig_name=validate_name(rig_name)
@@ -108,7 +108,7 @@ def write(path, names, parents, rest, rest_frames, display, tip_local, frames, f
     if n<1 or frames.shape!=(n,expected_bones,4,4) or not np.isfinite(fps) or fps<=0:
         raise ValueError('Invalid FBX frame dimensions/timing')
     if (len(names)!=expected_bones or len(set(names))!=expected_bones or parents.shape!=(expected_bones,)
-            or parents[0]!=-1 or (not animated_joint_positions and names[0]!='Hips')):
+            or parents[0]!=-1 or (not animated_joint_positions and root_name is not None and names[0]!=root_name)):
         raise ValueError(f'Invalid {expected_bones}-bone FBX hierarchy')
     if any(not name.isascii() or any(c in name for c in ':\0\1') for name in names):
         raise ValueError('Invalid FBX bone name')
