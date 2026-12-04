@@ -13,6 +13,7 @@ restores its saved selection.
 | MAMMA | Two or more synchronized fixed-camera videos; SMPL-X | Included | [MAMMA](../MAMMA.md) |
 | PromptHMR | One video; fixed or optional moving camera; jointly reconstructed people; SMPL-X | Not generated | [PromptHMR](PROMPTHMR.md) |
 | GEM-X | One fixed-camera video; one primary person; SOMA Native77 | Included | [GEM-X](GEMX.md) |
+| MCA2 (optional, animals) | One fixed-camera video; one subject; your own rigged FBX | Rig-dependent | [MCA2](MCA2.md) |
 | ViDiHand2 (experimental) | One first-person video with hands, camera-driven head and optional arm IK | Included | [ViDiHand2](../FIRST_PERSON_ARMS.md) |
 
 One-video input does not mean one-person output. ExMR, FlowHMR and GVHMR can

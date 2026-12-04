@@ -24,6 +24,7 @@ and [model guides](models/README.md) for setup and required files.
 | `flowhmr` | Static or moving camera, automatic or explicit camera sampling, Fast SAM and HaMeR finger refinement. |
 | `gvhmr` | Fixed camera, with optional HTD, FootMR and HandFlow. |
 | `gemx` | Native SOMA reconstruction and motion correction in the dedicated runtime. `--gemx-smoothing off`, `weak`, `normal` or `strong` sets optional body motion smoothing; off by default. |
+| `mca2` | Optional animal / custom-rig engine (MoCapAnything V2). `--mca2-rig` selects the rigged FBX; `--mca2-prompt` the SAM 3.1 subject prompt or `--mca2-mask-video` a mask video; `--mca2-facing` the rig facing (`auto` by default). Export as Generic FBX or BVH. No motion correction yet. See [MCA2](models/MCA2.md). |
 | `prompthmr` | People count, interaction, camera mode and `--gravity spec` or `--gravity geocalib`. Moving camera requires the optional camera runtime. |
 | `mamma` | Synchronized camera views with repeated `--camera-video`. Supply saved camera calibration with `--calibration`, or use automatic alignment. |
 

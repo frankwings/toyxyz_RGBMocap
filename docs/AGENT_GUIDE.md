@@ -196,11 +196,25 @@ Use **Model Manager** for the selected model and add-ons. Automatic download may
 | `Setup_PromptHMR.cmd` | Optional independent PromptHMR runtime | Same build tools, separate provider license review; MAMMA/SDF not required |
 | `Setup_FastCam.cmd` | Optional PromptHMR world optimization | Git on PATH and separate license acceptance. Can also be selected in PromptHMR setup. |
 | `Setup_GEMX.cmd` | Optional GEM-X Windows runtime | Reuses the pinned ExMR CPython and compatible CUDA DLLs, keeps its own inference packages, verifies CUDA. No compiler required. |
+| `Setup_MCA2.cmd` | Optional MoCapAnything V2 (animal / custom rig) overlay | Base ExMR profile and internet. Pinned MCA2 source archive and hash-pinned wheels in `runtime_mca2/`; masks need `Setup_SAM31.cmd` or a mask video. |
 | `Setup_SAM31.cmd` | Optional SAM 3.1 Find person tracker for ExMR, FlowHMR and GVHMR on Windows | Base ExMR profile, Git, internet, upstream terms review and NVIDIA CUDA with native bfloat16. Uses pinned wheels and a separate overlay. |
 | `Setup_MoSE3.cmd` | Optional MoSE3 source for FlowHMR object tracking | Git on PATH and the installed ExMR runtime. SAM 3.1 setup and Model Manager downloads are separate. |
 | `Setup_ViDiHand2.cmd` | Optional first-person tracking source | Installed FlowHMR profile, Git on PATH, Internet access for the source and working CUDA BF16 attention. Checkpoints are managed separately. |
 | `Setup_UnrealStream.cmd` | Optional sender for saved-motion streaming | Matching Win64 prebuilt sender and stock engine BuildId, or a supported installed engine and C++/Windows SDK tools for a local build. |
 | `update.cmd` | Windows `main` source update and base runtime verification | Close the app. Preserve tracked edits and use the setup commands for optional components. |
+
+### MCA2 support
+
+Follow the [MCA2 model guide](models/MCA2.md). MCA2 is opt-in for animals and
+other custom rigs; keep people on the other engines. `mca2_pipeline.py` runs in
+the ExMR Python with the `runtime_mca2` overlay, gets masks from SAM 3.1 in a
+child process (`mca2_masks.py`), prepares the user's FBX once (`mca2_rig.py`,
+Blender script `mca2_rig_blender.py`, MCA2's own preprocessing) and solves rig
+rotations from MCA2's positions in `mca2_solve.py` (NumPy only). Never load
+RMBG-1.4: the worker stubs MCA2's RMBG module and passes a callable that
+fails if a frame lacks alpha. `mca2_result.py` reads the committed result
+without Torch; `mca2_export.py` writes FBX/BVH through `skeleton_export.py`,
+which GEM-X shares. MCA2 results have no SMPL preview or Motion Correction.
 
 ### GEM-X support
 
