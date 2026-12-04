@@ -6,7 +6,7 @@ A missing, unreadable or unoffered value keeps the window's own default.
 
 MODEL = 'motion_model'
 DEFAULT_MODEL = 'exmr'
-OPTIONAL_RUNTIMES = ('mamma', 'prompthmr', 'gemx')
+OPTIONAL_RUNTIMES = ('mamma', 'prompthmr', 'gemx', 'mca2')
 
 
 def saved(key):

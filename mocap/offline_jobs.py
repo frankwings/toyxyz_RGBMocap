@@ -7,7 +7,7 @@ from . import project_workspace as workspace
 from .paths import HOME, PROJECTS
 from .storage import project_key
 
-DEDICATED = ('gemx', 'prompthmr', 'mamma')
+DEDICATED = ('gemx', 'prompthmr', 'mamma', 'mca2')
 READY_EVENT = {model: f'{model}_ready' for model in DEDICATED}
 
 
@@ -16,7 +16,7 @@ def write_jobs(model, request):
     from .storage import atomic_json
     from uuid import uuid4
 
-    folders = {'gemx': 'worker_jobs', 'prompthmr': 'prompthmr-jobs', 'mamma': 'mamma-jobs'}
+    folders = {'gemx': 'worker_jobs', 'prompthmr': 'prompthmr-jobs', 'mamma': 'mamma-jobs', 'mca2': 'mca2-jobs'}
     path = HOME / 'cache' / folders[model] / (uuid4().hex + '.json')
     atomic_json(path, {'version': 1, **request})
     return path, [(stage, ['--request', str(path)]) for stage in MOTION_TOOLS[model].stages()]
@@ -51,6 +51,13 @@ def request_for(args, video):
         raise ValueError('--interaction applies to PromptHMR.')
     if model == 'gemx' and (args.people is not None or args.camera not in (None, 'static')):
         raise ValueError('GEM-X uses a single actor and fixed camera.')
+    if model == 'mca2' and (args.people is not None or args.camera not in (None, 'static')):
+        raise ValueError('MCA2 captures one subject from a fixed camera.')
+    from .cli_workflows import MCA2_FLAGS
+    if model != 'mca2' and any(getattr(args, name, None) is not None for name in MCA2_FLAGS):
+        raise ValueError('The --mca2-* options apply to MCA2.')
+    if model == 'mca2' and args.correction:
+        raise ValueError('Motion Correction is not available for MCA2 custom-rig results yet.')
     if model != 'gemx' and getattr(args, 'gemx_smoothing', None) is not None:
         raise ValueError('--gemx-smoothing applies to GEM-X.')
 
@@ -127,6 +134,22 @@ def request_for(args, video):
             if getattr(args, 'gemx_smoothing', None) is not None:
                 values['smoothing'] = args.gemx_smoothing
             source['gemx_options'] = values
+        elif model == 'mca2':
+            from .mca2_options import options, require_rig
+            from .local_choices import saved
+            defaults = saved('default_settings') or {}
+            try:
+                values = options(state.get('mca2_options', defaults.get('mca2_options', {})))
+            except ValueError:
+                values = options()
+            for key, flag in (('rig', 'mca2_rig'), ('facing', 'mca2_facing'), ('prompt', 'mca2_prompt'),
+                              ('mask_video', 'mca2_mask_video')):
+                value = getattr(args, flag, None)
+                if value is not None:
+                    values[key] = str(Path(value).resolve()) if key in ('rig', 'mask_video') else value
+            values = options(values)
+            require_rig(values)
+            source['mca2_options'] = values
     first = 0.0 if args.start is None else args.start
     last = duration if args.end is None else args.end
     if (not math.isfinite(first) or not math.isfinite(last) or not 0 <= first < last <= duration + 1e-6
@@ -155,13 +178,24 @@ def request_for(args, video):
         from .models import BY_KEY
         absent = [name for name in absent if name not in {BY_KEY[key].name for key in ('flow_vggt', 'pear_geocalib')}]
     request = dict(root=str(root), start=first, end=last, interpolation=interpolation, correction=correction, **source)
-    request['correct' if model == 'gemx' else 'correction_enabled'] = enabled
+    if model == 'mca2':
+        enabled = False
+        if not source['mca2_options']['mask_video']:
+            from .models import BY_KEY, ready
+            if not ready(BY_KEY['sam31_people']):
+                absent.append(BY_KEY['sam31_people'].name)
+    request['correct' if model in ('gemx', 'mca2') else 'correction_enabled'] = enabled
     return request, enabled, absent, exmr, compute
 
 
 def verify_runtime(model, request):
     if model == 'gemx':
         from .gemx_runtime import configuration
+    elif model == 'mca2':
+        from .mca2_runtime import configuration
+        if not request['mca2_options']['mask_video']:
+            from .sam31_runtime import location
+            location()
     elif model == 'mamma':
         from .mamma_runtime import configuration
         if request['options']['camera_mode'] != 'manual':
@@ -189,6 +223,8 @@ def reconstruct(args, video, report):
                 result='corrected_initial' if corrected else 'initial')
     if model == 'gemx':
         plan['gemx_options'] = request['gemx_options']
+    if model == 'mca2':
+        plan['mca2_options'] = request['mca2_options']
     if args.dry_run:
         return {**plan, 'dry_run': True, 'missing_models': missing,
                 'range_seconds': [request['start'], request['end']]}

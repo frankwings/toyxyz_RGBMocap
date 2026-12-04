@@ -89,6 +89,13 @@ def diagnose_take(project, kind, pending_contacts=False):
                              'Select the take and click Apply Correction.')
         return TakeIssue('Reconstruct 3D', 'The saved SOMA motion is missing, incomplete, or out of date.',
                          'Select the take and click Reconstruct 3D.')
+    from . import mca2_result
+    if mca2_result.is_project(project):
+        if kind != 'initial':
+            return TakeIssue('Original motion', 'MCA2 custom-rig results have no corrected motion.',
+                             'Select the original result.')
+        return TakeIssue('Reconstruct 3D', 'The saved MCA2 rig motion is missing, incomplete, or out of date.',
+                         'Select the take and click Reconstruct 3D.')
 
     if any((project/name).is_file() for name in ('flowhmr_pending.json','exmr_pending.json')):
         return TakeIssue('Reconstruct 3D', 'A previous 3D reconstruction did not finish.',

@@ -317,6 +317,12 @@ class PreviewDataLoader(QThread):
                     if cancelled():raise LoadCancelled()
                     self.ready.emit(generation, result)
                     continue
+                from . import mca2_result
+                if mca2_result.is_project(project):
+                    mca2_result.open_preview(result, cancelled)
+                    if cancelled():raise LoadCancelled()
+                    self.ready.emit(generation, result)
+                    continue
                 for filename, fields in (("tracking.npz", ("boxes", "observed")),
                                          ("keypoints.npz", ("keypoints", "confidence")),
                                          *((f"{kind}_joints.npz", ("joints",)) for kind in RESULTS)):

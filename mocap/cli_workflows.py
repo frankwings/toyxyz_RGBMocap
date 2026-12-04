@@ -24,6 +24,7 @@ from .take_selection import diagnose_take
 from .workflow_jobs import export_row, grouped_take_jobs, next_job, person_jobs, take_jobs, video_jobs
 
 CAMERA_REFINEMENT_MODELS = ('flowhmr', 'exmr')
+MCA2_FLAGS = ('mca2_rig', 'mca2_facing', 'mca2_prompt', 'mca2_mask_video')
 
 
 def manifest(project):
@@ -182,6 +183,8 @@ def stage_settings(args, state, corrected):
         raise ValueError('--smoothing applies to ExMR.')
     if getattr(args, 'gemx_smoothing', None) is not None:
         raise ValueError('--gemx-smoothing applies to GEM-X.')
+    if any(getattr(args, name, None) is not None for name in MCA2_FLAGS):
+        raise ValueError('The --mca2-* options apply to MCA2.')
     if model == 'gvhmr':
         if args.camera == 'moving':
             raise ValueError('The GVHMR workflow uses a fixed camera. Use --camera static.')
@@ -464,6 +467,8 @@ def prepare_people_scene(root, env, report):
 
 def correct(args, report):
     from .scene_floor import read_config, save_config
+    if args.model == 'mca2':
+        raise ValueError('Motion Correction is not available for MCA2 custom-rig results yet.')
     root, group, rows = select_takes(args)
     from .workflow_jobs import scene_correction_jobs
     updates, jobs, compute = [], [], None
@@ -556,6 +561,9 @@ def export(args, report):
     combined = args.combined or args.whole_scene
     if combined and (fmt != 'blend' or args.output is None):
         raise ValueError('Combined and whole-scene export require --format blend and --output.')
+    if args.model == 'mca2' and (fmt == 'blend' or ue5 or args.symmetric_rest or args.fbx_compatibility
+                                 or args.rest_pose or args.bvh_profile == 'biped'):
+        raise ValueError('MCA2 exports the custom rig as Generic FBX or BVH with its own rest pose.')
     if args.whole_scene and (args.model != 'mamma' or group is None):
         raise ValueError('--whole-scene uses a reconstructed MAMMA people scene.')
     if fmt != 'fbx' and (ue5 or args.rest_pose or args.fbx_compatibility):

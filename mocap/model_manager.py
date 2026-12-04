@@ -19,8 +19,10 @@ def workflow_catalog():
     catalog = {}
     for key, tool in MOTION_TOOLS.items():
         stages = tool.stages(refine=True, footmr=True, handflow=True)
-        if key in ('mamma', 'prompthmr', 'gemx'):
+        if key in ('mamma', 'prompthmr', 'gemx', 'mca2'):
             stages = (*stages, key + '_assets')
+        if key == 'mca2':
+            stages = (*stages, 'sam31_people')
         if key in SUPPORTED:
             stages = (*stages, 'people', 'sam31_people')
         if key == 'prompthmr':

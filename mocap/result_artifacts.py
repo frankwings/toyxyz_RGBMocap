@@ -55,6 +55,10 @@ def artifacts_current(project,kind):
     if (project/'soma-result.json').exists() and is_project(project):
         from .motion_tools import result_is_current
         return result_is_current(project, kind, ignore_contacts=True)
+    from . import mca2_result
+    if (project/mca2_result.RECEIPT).exists() and mca2_result.is_project(project):
+        from .motion_tools import result_is_current
+        return result_is_current(project, kind, ignore_contacts=True)
     if pending_path(project,kind,'export').exists() or pending_path(project,kind,'correct').exists():return False
     try:
         from .camera_alignment import read as read_alignment

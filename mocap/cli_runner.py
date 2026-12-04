@@ -12,7 +12,7 @@ from .processing_guard import ProcessingGuard
 from .queue_groups import BATCH_STAGES, argument, remove_request, write_request
 
 EVENT_PREFIX = '@@MOCAP@@'
-RETAINED_EVENTS = {'prepared', 'people_found', 'person_prepared', 'gemx_ready', 'mamma_ready', 'prompthmr_ready'}
+RETAINED_EVENTS = {'prepared', 'people_found', 'person_prepared', 'gemx_ready', 'mamma_ready', 'prompthmr_ready', 'mca2_ready'}
 
 
 class WorkerError(RuntimeError):

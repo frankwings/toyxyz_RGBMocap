@@ -31,6 +31,10 @@ def main():
         if is_project(sys.argv[sys.argv.index('--project')+1]):
             emit('failed',stage=stage,message='This operation requires a SMPL result. GEM-X uses native SOMA.')
             return 1
+        from .mca2_result import is_project as is_mca2_project
+        if is_mca2_project(sys.argv[sys.argv.index('--project')+1]):
+            emit('failed',stage=stage,message='This operation requires a SMPL result. MCA2 uses the custom rig.')
+            return 1
     if stage in ('save_blend','save_blend_scene'):
         from .blend_export_worker import main as save_main
         return save_main(emit)

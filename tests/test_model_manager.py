@@ -46,7 +46,8 @@ class InstalledModelTests(unittest.TestCase):
             'vidihand2_vdm', 'vidihand2_projector', 'mano_right', 'flow_vggt'})
         self.assertEqual(users['pear_geocalib'], ('mamma', 'prompthmr'))
         self.assertTrue({'pear', 'pear_geometry', 'pear_yolo'}.isdisjoint(users))
-        self.assertEqual(set(users['sam31_people']), {'flowhmr', 'exmr', 'gvhmr'})
+        # MCA2 uses SAM 3.1 for its subject masks.
+        self.assertEqual(set(users['sam31_people']), {'flowhmr', 'exmr', 'gvhmr', 'mca2'})
         self.assertEqual(users['mose3'], ('flowhmr',))
         self.assertEqual(users['mose3_config'], ('flowhmr',))
         self.assertTrue(all(set(models.MOSE3_KEYS).isdisjoint(required)

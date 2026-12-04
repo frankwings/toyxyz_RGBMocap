@@ -45,6 +45,16 @@ def run(request,emit=lambda *a,**k:None):
                 staged.append((temporary,target))
                 native_checks.append(write_soma(temporary,row,source,destinations,'bvh',progress))
                 continue
+            from .mca2_result import is_project as is_mca2_take
+            if is_mca2_take(project):
+                from .mca2_export import write as write_mca2
+
+                def progress(done,total):
+                    emit('progress',stage='copy_bvh',current=i*total+done,total=len(rows)*total,message='Export MCA2 BVH')
+
+                staged.append((temporary,target))
+                native_checks.append(write_mca2(temporary,row,source,destinations,'bvh',progress))
+                continue
             kind = row['kind']
             metadata = project / f'{kind}_mixamo.json'
             metadata_stamp = file_stat(metadata)

@@ -125,6 +125,7 @@ from .prompthmr_models import (ASSETS as PHMR_ASSETS, KEYS as PHMR_KEYS,
     CAMERA_KEYS as PHMR_CAMERA_KEYS, INSTRUCTIONS as PHMR_INSTRUCTIONS,
     CAMCALIB_KEY, SPEC_ARCHIVE_NAME, SPEC_ARCHIVE_ENTRY, SPEC_ARCHIVE_PAGE)
 from .gemx_models import ASSETS as GEMX_ASSETS,KEYS as GEMX_KEYS,INSTRUCTIONS as GEMX_INSTRUCTIONS
+from .mca2_models import ASSETS as MCA2_ASSETS,KEYS as MCA2_KEYS
 from .first_person.assets import ASSETS as VIDIHAND2_ASSETS, KEYS as VIDIHAND2_KEYS
 # Keep the original storage key/path so existing GeoCalib weights and receipts work.
 MODELS_LIST.append(Model(
@@ -135,6 +136,7 @@ MODELS_LIST.append(Model(
 ))
 MODELS_LIST.extend(Model(**entry) for entry in PHMR_ASSETS)
 MODELS_LIST.extend(Model(**entry) for entry in GEMX_ASSETS)
+MODELS_LIST.extend(Model(**entry) for entry in MCA2_ASSETS)
 MODELS_LIST.extend(Model(**entry) for entry in VIDIHAND2_ASSETS)
 BY_KEY = {model.key: model for model in MODELS_LIST}
 if len(BY_KEY)!=len(MODELS_LIST):raise ValueError('Duplicate model identifiers in the model registry.')
@@ -280,6 +282,8 @@ STAGE_REQUIREMENTS = {
     'vidihand_track': VIDIHAND2_KEYS,
     'gemx_assets': GEMX_KEYS,
     'gemx_reconstruct': GEMX_KEYS,
+    'mca2_assets': MCA2_KEYS,
+    'mca2_reconstruct': MCA2_KEYS,
     'prompthmr_camera_assets': PHMR_CAMERA_KEYS,
     "people": ("yolo", "person_reid"),
     "sam31_people": ("sam31_people",),
@@ -309,7 +313,7 @@ STAGE_REQUIREMENTS = {
 
 def ready(model: Model) -> bool:
     valid=model.path.is_file() and model.path.stat().st_size >= model.minimum_bytes
-    if valid and (model.key.startswith(('flow','hand','exmr','mamma','phmr','gemx','sam31','rife','vidihand2_'))
+    if valid and (model.key.startswith(('flow','hand','exmr','mamma','phmr','gemx','mca2','sam31','rife','vidihand2_'))
                   or model.key in (*MOSE3_KEYS,'smplh','mano_right','pear_geocalib')):
         import json
         try:
@@ -347,6 +351,9 @@ def register_local_mose3(model, progress=None):
 def download(key: str, progress=None) -> Path:
     if key in GEMX_KEYS:
         from .gemx_models import download_model
+        return download_model(key, progress)
+    if key in MCA2_KEYS:
+        from .mca2_models import download_model
         return download_model(key, progress)
     import gdown
     import requests

@@ -71,6 +71,18 @@ def run(request, emit=lambda *a, **k:None, *, align_floor=True):
                       rig_name=row.get('rig_name','ViDiHand2'),expected_bones=count,
                       animated_joint_positions=True)
                 continue
+            from .mca2_result import is_project as is_mca2_take
+            if is_mca2_take(project):
+                if compatible or mannequin is not None:
+                    raise ValueError('MCA2 rigs export as Generic FBX without the compatibility pass.')
+                from .mca2_export import write as write_mca2
+
+                def progress(done,total):
+                    emit('progress',stage='save_fbx',current=i*total+done,total=len(rows)*total,message='Export MCA2 FBX')
+
+                staged.append((output,target,work))
+                native_checks.append(write_mca2(temporary,row,source,destinations,'fbx',progress))
+                continue
             if compatible or mannequin is not None:
                 work=temporary
                 work.mkdir()

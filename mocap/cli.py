@@ -49,6 +49,11 @@ def parser():
     rec.add_argument('--gravity', choices=('spec', 'geocalib'), help='PromptHMR world vertical estimator.')
     rec.add_argument('--smoothing', action=argparse.BooleanOptionalAction)
     rec.add_argument('--gemx-smoothing', choices=('off', 'weak', 'normal', 'strong'), help='GEM-X body motion smoothing.')
+    rec.add_argument('--mca2-rig', type=Path, help='MCA2: rigged FBX (skinned mesh) whose skeleton is captured.')
+    rec.add_argument('--mca2-facing', choices=('auto', 'y-', 'y+', 'x+', 'x-', 'z+', 'z-'),
+                     help='MCA2: the rig\'s facing in Blender axes (Z up), e.g. y- for Blender front. Default auto, checked from joint names.')
+    rec.add_argument('--mca2-prompt', help='MCA2: SAM 3.1 text prompt that selects the subject, e.g. dog.')
+    rec.add_argument('--mca2-mask-video', type=Path, help='MCA2: subject mask video (white on black) instead of SAM 3.1.')
     rec.add_argument('--correction', action=argparse.BooleanOptionalAction)
     rec.add_argument('--rife', action=argparse.BooleanOptionalAction)
     rec.add_argument('--find-person', action='store_true', help='Run the Default person tracker and use its checked people.')

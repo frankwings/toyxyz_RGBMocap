@@ -1,0 +1,77 @@
+{
+ "version": 1,
+ "models": [
+  {
+   "key": "mca2_weights",
+   "name": "MoCapAnything V2 Video-to-Pose",
+   "relative": "mca2/video2pos2rot_epoch60.pt",
+   "url": "https://huggingface.co/kehong/MoCapAnythingV2-weights",
+   "download_url": "https://huggingface.co/kehong/MoCapAnythingV2-weights/resolve/4b8c28e69aea9e39610264818d83153d59219bd6/video2pos2rot_epoch60.pt?download=true",
+   "minimum_bytes": 463907650,
+   "expected_sha256": "f201f553225e937c743486db05c1edf10af37dce096d0c0e8722dda90de0b28f"
+  },
+  {
+   "key": "mca2_dinov2",
+   "name": "MoCapAnything V2 DINOv2-L Image Encoder",
+   "relative": "mca2/dinov2-large/model.safetensors",
+   "url": "https://huggingface.co/facebook/dinov2-large",
+   "download_url": "https://huggingface.co/facebook/dinov2-large/resolve/47b73eefe95e8d44ec3623f8890bd894b6ea2d6c/model.safetensors?download=true",
+   "minimum_bytes": 1217522888,
+   "expected_sha256": "399fba97a95f22c36834418bc69373364a99af3a1153da1c0fb31db567c92e23"
+  },
+  {
+   "key": "mca2_dinov2_config",
+   "name": "MoCapAnything V2 DINOv2-L Config",
+   "relative": "mca2/dinov2-large/config.json",
+   "url": "https://huggingface.co/facebook/dinov2-large",
+   "download_url": "https://huggingface.co/facebook/dinov2-large/resolve/47b73eefe95e8d44ec3623f8890bd894b6ea2d6c/config.json?download=true",
+   "minimum_bytes": 549,
+   "expected_sha256": "12df51c069a2dc1305e34ba71ef58bc2407ea553b75f4722a1715c1bce3bbed0"
+  },
+  {
+   "key": "mca2_dinov2_processor",
+   "name": "MoCapAnything V2 DINOv2-L Preprocessor",
+   "relative": "mca2/dinov2-large/preprocessor_config.json",
+   "url": "https://huggingface.co/facebook/dinov2-large",
+   "download_url": "https://huggingface.co/facebook/dinov2-large/resolve/47b73eefe95e8d44ec3623f8890bd894b6ea2d6c/preprocessor_config.json?download=true",
+   "minimum_bytes": 436,
+   "expected_sha256": "14e780d86fa1861f8751f868d7f45425b5feb55c38ca26f152ca5097ab30f828"
+  },
+  {
+   "key": "mca2_t5",
+   "name": "MoCapAnything V2 T5-base Joint-Name Encoder",
+   "relative": "mca2/t5-base/model.safetensors",
+   "url": "https://huggingface.co/google-t5/t5-base",
+   "download_url": "https://huggingface.co/google-t5/t5-base/resolve/a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1/model.safetensors?download=true",
+   "minimum_bytes": 891646390,
+   "expected_sha256": "a90903540cc02cbeb7ff9f823f1a80eb778c7e22426a0e620b01c77a5ec8f5b4"
+  },
+  {
+   "key": "mca2_t5_config",
+   "name": "MoCapAnything V2 T5-base Config",
+   "relative": "mca2/t5-base/config.json",
+   "url": "https://huggingface.co/google-t5/t5-base",
+   "download_url": "https://huggingface.co/google-t5/t5-base/resolve/a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1/config.json?download=true",
+   "minimum_bytes": 1208,
+   "expected_sha256": "46dd7cb62d29c81fb551e0ef1ea274c24a46ba441eeb948897706252933df033"
+  },
+  {
+   "key": "mca2_t5_tokenizer",
+   "name": "MoCapAnything V2 T5-base Tokenizer",
+   "relative": "mca2/t5-base/tokenizer.json",
+   "url": "https://huggingface.co/google-t5/t5-base",
+   "download_url": "https://huggingface.co/google-t5/t5-base/resolve/a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1/tokenizer.json?download=true",
+   "minimum_bytes": 1389353,
+   "expected_sha256": "d2acde0d8d71dd30a711834b07781b9c89feaac33fd332f60507699282740066"
+  },
+  {
+   "key": "mca2_t5_spiece",
+   "name": "MoCapAnything V2 T5-base SentencePiece",
+   "relative": "mca2/t5-base/spiece.model",
+   "url": "https://huggingface.co/google-t5/t5-base",
+   "download_url": "https://huggingface.co/google-t5/t5-base/resolve/a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1/spiece.model?download=true",
+   "minimum_bytes": 791656,
+   "expected_sha256": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
+  }
+ ]
+}

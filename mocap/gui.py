@@ -52,6 +52,7 @@ from .project_workspace_ui import ModelWorkspace
 STAGES.update(mamma_prepare='Prepare Multi-view Videos',mamma_masks='MAMMA Person Masks',mamma_landmarks='MAMMA Surface Landmarks',mamma_camera='MAMMA Cameras',mamma_fit='MAMMA 3D Fit',mamma_publish='MAMMA Motion Correction and Preview')
 STAGES.update(prompthmr_prepare='Prepare PromptHMR Video',prompthmr_track='PromptHMR People and Masks',prompthmr_pose='PromptHMR Camera, Keypoints and Motion',prompthmr_world='PromptHMR Shared World and Post-optimization',prompthmr_publish='PromptHMR Motion Correction and Preview')
 from .gemx_ui import GemXWorkspace
+from .mca2_ui import Mca2Workspace
 from .first_person.workspace import FirstPersonWorkspace
 STAGES.update(flow_vidihand_camera='Estimate First-Person Camera',vidihand_track='Track Both Hands / ViDiHand2',
               vidihand_refit='Apply First-Person Camera Tilt',
@@ -59,6 +60,7 @@ STAGES.update(flow_vidihand_camera='Estimate First-Person Camera',vidihand_track
               vidihand_arms='Estimate First-Person Arms')
 STAGES['gemx_reconstruct']='Reconstruct Native SOMA / GEM-X'
 STAGES['gemx_correct']='Motion Correction / GEM-X'
+STAGES['mca2_reconstruct']='Reconstruct Custom Rig / MCA2'
 STAGES['save_project']='Save Project As'
 STAGES.update(people='Find People',sam31_people='Find People with SAM 3.1',person='Prepare Person Motion',face_track='Track Face')
 STAGES.update(flow_camera='Estimate Scene Camera / VGGT-Omega', flow_features='Extract Body and Hand Features / SAM', flowhmr='Reconstruct Motion / FlowHMR', flow_export='Prepare FlowHMR Preview and FBX', import_model='Import Model')
@@ -286,6 +288,22 @@ class ModelsDialog(QDialog):
                 '<a style="color:#8ed2ff" href="https://huggingface.co/nvidia/GEM-X">GEM-X</a> · '
                 '<a style="color:#8ed2ff" href="https://huggingface.co/nvidia/SOMA-X">SOMA-X</a> · '
                 '<a style="color:#8ed2ff" href="https://github.com/open-mmlab/mmpose/tree/main/projects/rtmpose">Detector</a>'))
+            note.setWordWrap(True)
+            note.setOpenExternalLinks(True)
+            self.workflow_panel.addWidget(note)
+        elif key == 'mca2':
+            from .mca2_runtime import configuration as mca2_configuration
+            try:
+                mca2_configuration()
+            except (OSError, RuntimeError, ValueError) as error:
+                text = str(error)
+            else:
+                text = 'MoCapAnything V2 runtime is ready.'
+            note = QLabel(themed_colors(text + ' Masks also need the SAM 3.1 model. Review the upstream terms before downloading. '
+                '<a style="color:#8ed2ff" href="https://github.com/phongdaot/MocapAnything">MoCapAnything V2</a> · '
+                '<a style="color:#8ed2ff" href="https://huggingface.co/kehong/MoCapAnythingV2-weights">Weights</a> · '
+                '<a style="color:#8ed2ff" href="https://huggingface.co/facebook/dinov2-large">DINOv2</a> · '
+                '<a style="color:#8ed2ff" href="https://huggingface.co/google-t5/t5-base">T5</a>'))
             note.setWordWrap(True)
             note.setOpenExternalLinks(True)
             self.workflow_panel.addWidget(note)
@@ -599,7 +617,7 @@ from .preview_export_ui import PreviewExportWorkspace
 from .object_tracking_ui import ObjectWorkspace
 
 
-class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,PromptHMRWorkspace,MammaWorkspace,CharacterWorkspace,ModelWorkspace,ProjectSaving,PeopleWorkspace,ObjectWorkspace,StreamWorkspace,FaceWorkspace,QMainWindow):
+class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Mca2Workspace,PromptHMRWorkspace,MammaWorkspace,CharacterWorkspace,ModelWorkspace,ProjectSaving,PeopleWorkspace,ObjectWorkspace,StreamWorkspace,FaceWorkspace,QMainWindow):
     def __init__(self, video: Path | None = None):
         super().__init__()
         self.setWindowTitle("RGB MoCap | Motion Workspace")
@@ -758,7 +776,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         self.auto_floor.setEnabled(not self.busy and flat)
         self.floor_height.setEnabled(not self.busy and flat and not self.auto_floor.isChecked())
         self.correction_button.setEnabled(not self.busy and not self.contact_saving and self.project is not None and
-            (result_is_current(self.project, 'initial') if tool.key=='gemx' else
+            tool.key!='mca2' and (result_is_current(self.project, 'initial') if tool.key=='gemx' else
              (self.project/RESULTS[base_result(self.active_result)][0]).exists()))
         self.slider.trim_enabled = not self.busy and self.info is not None
         object_contacts=self.slider.object_contact_bounds is not None
@@ -803,6 +821,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         self.sync_mamma_controls()
         self.sync_prompthmr_controls()
         self.sync_gemx_controls()
+        self.sync_mca2_controls()
         self.sync_first_person_controls()
         if hasattr(self,'camera_tools'):self.camera_tools.sync()
 
@@ -907,7 +926,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         if hasattr(self,'camera_tools'):self.camera_tools.canvas.update()
 
     def preview_preparation_available(self):
-        if self.model_choice.currentData() in ('gemx','vidihand2'):return False
+        if self.model_choice.currentData() in ('gemx','mca2','vidihand2'):return False
         if self.project is None or self.busy or self.contact_saving:return False
         if not (self.project/RESULTS[base_result(self.active_result)][0]).is_file():return False
         info=self.contact_tracks.get(base_result(self.active_result),{})
@@ -919,7 +938,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
                 and result_is_current(self.project,self.active_result))
 
     def prepare_target_preview(self, *, projects=None):
-        if self.model_choice.currentData()=='gemx':return False
+        if self.model_choice.currentData() in ('gemx','mca2'):return False
         if self.project is None or self.busy or self.contact_saving:return False
         from .mixamo_data import current
         if projects is None:
@@ -1088,6 +1107,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
             self.restore_prompthmr_options(manifest.get('prompthmr_options',{}))
         if manifest.get('pipeline',{}).get('model')=='gemx':
             self.restore_gemx_options(manifest.get('gemx_options',{}))
+        if manifest.get('pipeline',{}).get('model')=='mca2':
+            self.restore_mca2_options(manifest.get('mca2_options',{}))
         if manifest.get('pipeline',{}).get('model')=='mamma':
             group=(project/manifest.get('people_root','.')).resolve()
             if (group/'mamma_pending.json').exists():
@@ -1439,6 +1460,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         if tool.key=='mamma':return self.run_mamma()
         if tool.key=='prompthmr':return self.run_prompthmr()
         if tool.key=='gemx':return self.run_gemx()
+        if tool.key=='mca2':return self.run_mca2()
         if tool.key=='vidihand2':return self.run_first_person()
         if tool.key=='exmr' and self.people_root is not None:
             from .storage import atomic_json
@@ -1787,7 +1809,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
                      'flow_camera', 'flow_features', 'flowhmr',
                      'exmr_preprocess', 'exmr_features', 'exmr'}:
             self._batch_has_motion = True
-        if stage.startswith(('mamma_','prompthmr_')) or stage in ('flow_batch','exmr_batch','gvhmr_batch','gemx_reconstruct'):self._batch_has_motion=True
+        if stage.startswith(('mamma_','prompthmr_')) or stage in ('flow_batch','exmr_batch','gvhmr_batch','gemx_reconstruct','mca2_reconstruct'):self._batch_has_motion=True
         self.current_stage = stage
         self._batch_inner_stage=stage
         self.job_project = Path(arguments[arguments.index('--project')+1]) if '--project' in arguments else None
@@ -1818,7 +1840,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
                 self.failed=True;self.log.append(str(error));self.status.setText('Cannot prepare people processing: '+str(error))
                 self.next_job();return
             arguments=['--request',str(self._batch_request),'--project',str(self.job_project)]
-        if stage=='gemx_reconstruct':
+        if stage in ('gemx_reconstruct','mca2_reconstruct'):
             self._batch_request=Path(arguments[arguments.index('--request')+1])
         try:
             if stage in ("vidihand_track","vidihand_refit"):
@@ -1941,7 +1963,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         elif kind == 'gemx_corrected':
             if self.project == Path(event['project']):
                 self.set_active_result('corrected_initial')
-        elif kind in ('mamma_ready','prompthmr_ready','gemx_ready'):
+        elif kind in ('mamma_ready','prompthmr_ready','gemx_ready','mca2_ready'):
             self.workspace_root=Path(event['root'])
             self.load_project(Path(event['project']), keep_current_options=True)
             self.set_active_result(event['result'])
@@ -2206,7 +2228,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         overlay_current=artifacts_current(self.project,display_kind) and result_is_current(self.project,display_kind,ignore_contacts=True)
         overlay_available=overlay_current and overlay_name in data.arrays
         from .bone_overlay import preview_current
-        target_current=overlay_available and (display_kind in data.target_assets if native_soma else
+        native_rig=native_soma or self.model_choice.currentData()=='mca2'
+        target_current=overlay_available and (display_kind in data.target_assets if native_rig else
             preview_current(self.project,self.active_result,data.target_info.get(self.active_result)))
         camera_name=name if available else overlay_name
         rig_points=data.arrays.get(camera_name)
@@ -2263,7 +2286,9 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
             if knee_offset>.08:notices.append(f'Knee pose differs from AI source (up to {knee_offset*100:.1f} cm) after anatomical alignment.')
         if native_soma:
             help_text='Native SOMA surface and 77-bone overlay.'
-        self.bone_overlay.setToolTip(tooltip_text(help_text if native_soma else 'Show the skeleton used for FBX export. Display only.\n'
+        elif native_rig:
+            help_text='MCA2 custom rig bones, solved from predicted joint positions.'
+        self.bone_overlay.setToolTip(tooltip_text(help_text if native_rig else 'Show the skeleton used for FBX export. Display only.\n'
             'In Blender, use Scale 1 and leave Automatic Bone Orientation off to keep its axes.\n'+help_text))
         if available and pending:notices.append('Contact-lock timing changed. Preview shows the last applied correction. Apply Correction to update the motion and FBX.')
         if corrected and available and not pending and not result_is_current(self.project,self.active_result):notices.append('The last applied correction is outdated or unavailable. Apply Correction before export.')

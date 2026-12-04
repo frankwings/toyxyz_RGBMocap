@@ -14,7 +14,7 @@ class MotionTool:
     def stages(self, refine=False, footmr=False, correction=False, handflow=False):
         if self.input_setup_only:
             return []
-        if self.key in ('mamma','prompthmr','gemx','vidihand2'):return list(self.reconstruction)
+        if self.key in ('mamma','prompthmr','gemx','mca2','vidihand2'):return list(self.reconstruction)
         if self.key == 'flowhmr':
             return [*self.reconstruction, *(('correct',) if correction else ()), 'flow_export']
         return [*self.reconstruction, *(self.refinement if refine else ()), *(('footmr',) if footmr and self.key == 'gvhmr' else ()),
@@ -28,6 +28,7 @@ MOTION_TOOLS = {"gvhmr": MotionTool("gvhmr", "GVHMR", ("track", "gvhmr"), ("pva"
                 "mamma": MotionTool("mamma", "MAMMA", ("mamma_prepare","mamma_masks","mamma_landmarks","mamma_camera","mamma_fit","mamma_publish")),
                 "prompthmr": MotionTool("prompthmr", "PromptHMR", ("prompthmr_prepare","prompthmr_track","prompthmr_pose","prompthmr_world","prompthmr_publish")),
                 "gemx": MotionTool("gemx", "GEM-X", ("gemx_reconstruct",)),
+                "mca2": MotionTool("mca2", "MCA2 (Animal / Custom Rig)", ("mca2_reconstruct",)),
                 "vidihand2": MotionTool("vidihand2","ViDiHand2",("vidihand_track","vidihand_publish"))}
 
 
@@ -108,6 +109,9 @@ def result_is_current(project, kind, ignore_contacts=False):
         if kind == 'initial':return current(project)
         from .gemx_correct import KIND, selected
         return kind == KIND and selected(project, ignore_contacts=ignore_contacts, ignore_options=ignore_contacts) is not None
+    if tool.key == 'mca2':
+        from .mca2_result import current
+        return kind == 'initial' and current(project)
     if (project/'exmr_pending.json').exists():return False
     if (project/'exmr_receipt.json').exists():
         try:
@@ -198,6 +202,9 @@ def selected_export(project, kind):
     if is_project(project):
         from .gemx_correct import RECORD
         return project / (RECEIPT if kind == 'initial' else RECORD) if result_is_current(project, kind) else None
+    from . import mca2_result
+    if mca2_result.is_project(project):
+        return project / mca2_result.RECEIPT if result_is_current(project, kind) else None
     from .mixamo_data import current
     from .result_artifacts import artifacts_current
     if (project/'flow_prediction.pt').exists():

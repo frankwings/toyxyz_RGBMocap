@@ -915,6 +915,8 @@ class MotionView(ViewportBase):
                 if self.mesh_error:
                     painter.setPen(QColor(theme_color('#e0b06c')));painter.drawText(18,90,self.mesh_error)
             return
+        if self.mesh_frames is None and (self.target_asset or {}).get('mesh_free'):
+            return  # Skeleton-only results (MCA2 custom rigs) show their bones only.
         if self.mesh_frames is None or self.mesh_asset is None:
             message = "Mesh data unavailable. Click Prepare Mesh."
         elif not OPENGL_VIEW:

@@ -1,0 +1,69 @@
+{
+ "version": 1,
+ "python": "3.12.10",
+ "source": {
+  "repository": "https://github.com/phongdaot/MocapAnything",
+  "commit": "c99fb22c2f6001958c73c197065322b98ca0b93b",
+  "url": "https://codeload.github.com/phongdaot/MocapAnything/zip/c99fb22c2f6001958c73c197065322b98ca0b93b",
+  "archive_root": "MocapAnything-c99fb22c2f6001958c73c197065322b98ca0b93b",
+  "bytes": 6159542,
+  "sha256": "0b595f7d6a5d0c8480883dc26dc22e5c4ba6abb332f4dbd9da1bfa8bcadacfed",
+  "license": "MIT"
+ },
+ "packages": [
+  {
+   "name": "httpcore",
+   "version": "1.0.9",
+   "filename": "httpcore-1.0.9-py3-none-any.whl",
+   "sha256": "2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55"
+  },
+  {
+   "name": "httpx",
+   "version": "0.28.1",
+   "filename": "httpx-0.28.1-py3-none-any.whl",
+   "sha256": "d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad"
+  },
+  {
+   "name": "huggingface_hub",
+   "version": "1.33.0",
+   "filename": "huggingface_hub-1.33.0-py3-none-any.whl",
+   "sha256": "04e434b06e100eddbce9a6e817d72693a7884b10a79bd67ab48080d5c07eb899"
+  },
+  {
+   "name": "lazy-loader",
+   "version": "0.6",
+   "filename": "lazy_loader-0.6-py3-none-any.whl",
+   "sha256": "77253be3391b06124a0e16105bd663b6c54470af1a9ca8e1cf026f38d58ed056"
+  },
+  {
+   "name": "regex",
+   "version": "2026.11.9",
+   "filename": "regex-2026.11.9-cp312-cp312-win_amd64.whl",
+   "sha256": "ae42ad9825cde4cd374abfce6bc82233b91099170c138b349554813e97da5100"
+  },
+  {
+   "name": "scikit-image",
+   "version": "0.26.0",
+   "filename": "scikit_image-0.26.0-cp312-cp312-win_amd64.whl",
+   "sha256": "abed017474593cd3056ae0fe948d07d0747b27a085e92df5474f4955dd65aec0"
+  },
+  {
+   "name": "tifffile",
+   "version": "2026.3.3",
+   "filename": "tifffile-2026.3.3-py3-none-any.whl",
+   "sha256": "e8be15c94273113d31ecb7aa3a39822189dd11c4967e3cc88c178f1ad2fd1170"
+  },
+  {
+   "name": "tokenizers",
+   "version": "0.22.2",
+   "filename": "tokenizers-0.22.2-cp39-abi3-win_amd64.whl",
+   "sha256": "c9ea31edff2968b44a88f97d784c2f16dc0729b8b143ed004699ebca91f05c48"
+  },
+  {
+   "name": "transformers",
+   "version": "5.3.0",
+   "filename": "transformers-5.3.0-py3-none-any.whl",
+   "sha256": "50ac8c89c3c7033444fb3f9f53138096b997ebb70d4b5e50a2e810bf12d3d29a"
+  }
+ ]
+}
