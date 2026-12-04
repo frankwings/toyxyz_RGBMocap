@@ -118,19 +118,22 @@ def open_preview(result, cancelled):
     if not current(project):
         return
     n = manifest(project)['frames']
-    variants = [('initial', project)]
+    variants = [('initial', project / POSE)]
+    from .mca2_correct import CORRECTED, KIND, selected
+    if selected(project, ignore_options=True):
+        variants.append((KIND, project / CORRECTED))
     rig = load_rig(project)
     count = len(rig['names'])
     slots = preview_slots(rig)
-    for kind, folder in variants:
-        pose = result.arrays[kind + '_rig'] = FrameArray(folder / POSE, max_blocks=2)
+    for kind, path in variants:
+        pose = result.arrays[kind + '_rig'] = FrameArray(path, max_blocks=2)
         if (pose.shape != (n, count, 4, 4) or pose.dtype.name != 'float32'
                 or pose.path.stat().st_size != pose.offset + n * pose.stride):
             raise ValueError('Invalid MCA2 animation dimensions.')
         joints = pose[:, :, :3, 3][:, slots, :]
         result.arrays[kind + '_joints'] = joints
         result.summaries[kind + '_joints'] = motion_summary(joints)
-        key = (str(folder / POSE), *file_stat(folder / POSE))
+        key = (str(path), *file_stat(path))
         bones = geometry(rig['rest'][:, :3, 3], rig['parents'], rig['ends'], key,
                          count=count, rest_axes=rig['rest'][:, :3, :3])
         result.target_assets[kind] = {'bones': bones, 'mesh_free': True}

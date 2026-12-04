@@ -73,6 +73,9 @@ def main():
         configure_worker_cpu(stage)
         from .mamma_pipeline import main as mamma_main
         return mamma_main(sys.argv[1:])
+    if stage == 'mca2_correct':
+        from .mca2_correct import main as correct_mca2
+        return correct_mca2(sys.argv[2:], emit)
     if stage == 'gemx_contact_solve':
         from .gemx_contact_solver import main as solve
         return solve(sys.argv[2:], emit)

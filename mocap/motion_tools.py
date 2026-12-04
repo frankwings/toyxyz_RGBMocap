@@ -111,7 +111,10 @@ def result_is_current(project, kind, ignore_contacts=False):
         return kind == KIND and selected(project, ignore_contacts=ignore_contacts, ignore_options=ignore_contacts) is not None
     if tool.key == 'mca2':
         from .mca2_result import current
-        return kind == 'initial' and current(project)
+        if kind == 'initial':
+            return current(project)
+        from .mca2_correct import KIND, selected
+        return kind == KIND and selected(project, ignore_options=ignore_contacts) is not None
     if (project/'exmr_pending.json').exists():return False
     if (project/'exmr_receipt.json').exists():
         try:
@@ -204,7 +207,8 @@ def selected_export(project, kind):
         return project / (RECEIPT if kind == 'initial' else RECORD) if result_is_current(project, kind) else None
     from . import mca2_result
     if mca2_result.is_project(project):
-        return project / mca2_result.RECEIPT if result_is_current(project, kind) else None
+        from .mca2_correct import RECORD
+        return project / (mca2_result.RECEIPT if kind == 'initial' else RECORD) if result_is_current(project, kind) else None
     from .mixamo_data import current
     from .result_artifacts import artifacts_current
     if (project/'flow_prediction.pt').exists():

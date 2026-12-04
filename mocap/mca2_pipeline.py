@@ -324,7 +324,17 @@ def reconstruct(request, cfg):
             outputs={name: file_stat(project / name) for name in FILES}))
         set_active(root, 'mca2', project, settings={'mca2_options': options})
         finished = True
-        emit('mca2_ready', project=str(project), root=str(root), result='initial')
+        result = 'initial'
+        if job.get('correct'):
+            from .mca2_correct import KIND, options as correction_options, run as correct
+            state['mca2_correction'] = correction_options(job.get('mca2_correction'))
+            atomic_json(project / 'project.json', state)
+            try:
+                correct(project, emit)
+                result = KIND
+            except (OSError, ValueError, RuntimeError) as error:
+                emit('info', message=f'MCA2 Motion Correction failed. Original motion was kept. {error}')
+        emit('mca2_ready', project=str(project), root=str(root), result=result)
         emit('complete', stage='mca2_reconstruct', elapsed=time.monotonic() - started, output=str(project),
              peak_allocated_bytes=torch.cuda.max_memory_allocated())
     finally:

@@ -5,15 +5,18 @@ from pathlib import Path
 import numpy as np
 
 from .blend_support import Inputs
+from .mca2_correct import CORRECTED, KIND, RECORD, selected
 from .mca2_result import ASSET, FPS, POSE, RECEIPT, load_rig, manifest
 from .motion_tools import selected_export
 from .skeleton_export import write_skeleton
 
 
-def folder_for(project, kind):
+def motion_file(project, kind):
     if kind == 'initial':
-        return project
-    raise ValueError('Select the original MCA2 motion.')
+        return project / POSE
+    if kind != KIND or selected(project) is None:
+        raise ValueError('Apply Correction before exporting the corrected MCA2 motion.')
+    return project / CORRECTED
 
 
 def write(path, row, source, destinations, fmt, progress, *, ue5_target=None, ue5_skin=None, emit=None):
@@ -25,12 +28,12 @@ def write(path, row, source, destinations, fmt, progress, *, ue5_target=None, ue
     if row.get('scene') is not None or row.get('symmetric_rest') or row.get('bvh_profile', 'generic') != 'generic':
         raise ValueError('MCA2 export requires the rig\'s own rest pose and the Generic / Blender profile.')
     inputs = Inputs()
-    for name in ('project.json', RECEIPT, ASSET):
+    for name in ('project.json', RECEIPT, ASSET, *((RECORD,) if kind == KIND else ())):
         inputs.track(project / name)
     inputs.track(source)
     if selected_export(project, kind) != source:
         raise ValueError('The selected MCA2 result changed. Export again.')
-    pose_path = inputs.track(folder_for(project, kind) / POSE)
+    pose_path = inputs.track(motion_file(project, kind))
     if destinations.intersection(inputs.files):
         raise ValueError('An export destination overlaps a committed source file.')
     rig = load_rig(project)

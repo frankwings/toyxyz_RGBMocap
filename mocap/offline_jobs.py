@@ -56,8 +56,6 @@ def request_for(args, video):
     from .cli_workflows import MCA2_FLAGS
     if model != 'mca2' and any(getattr(args, name, None) is not None for name in MCA2_FLAGS):
         raise ValueError('The --mca2-* options apply to MCA2.')
-    if model == 'mca2' and args.correction:
-        raise ValueError('Motion Correction is not available for MCA2 custom-rig results yet.')
     if model != 'gemx' and getattr(args, 'gemx_smoothing', None) is not None:
         raise ValueError('--gemx-smoothing applies to GEM-X.')
 
@@ -159,6 +157,8 @@ def request_for(args, video):
     exmr, correction, compute = chosen_settings(args, state)
     selected = state.get('pipeline', {}).get('result', 'corrected_initial')
     enabled = args.correction if args.correction is not None else selected.startswith('corrected_')
+    if model == 'mca2' and args.correction is None and not state:
+        enabled = False  # Custom-rig correction is opt-in.
     rife = args.rife if args.rife is not None else bool(state.get('interpolation'))
     interpolation = next((value for fps in fps_values if (value := recipe(rife, fps))), '')
     required = [f'{model}_assets']
@@ -179,7 +179,9 @@ def request_for(args, video):
         absent = [name for name in absent if name not in {BY_KEY[key].name for key in ('flow_vggt', 'pear_geocalib')}]
     request = dict(root=str(root), start=first, end=last, interpolation=interpolation, correction=correction, **source)
     if model == 'mca2':
-        enabled = False
+        from .mca2_correct import options as correction_values
+        request['mca2_correction'] = correction_values(
+            {'contacts': args.mca2_contacts} if args.mca2_contacts is not None else state.get('mca2_correction'))
         if not source['mca2_options']['mask_video']:
             from .models import BY_KEY, ready
             if not ready(BY_KEY['sam31_people']):

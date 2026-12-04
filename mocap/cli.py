@@ -54,6 +54,7 @@ def parser():
                      help='MCA2: the rig\'s facing in Blender axes (Z up), e.g. y- for Blender front. Default auto, checked from joint names.')
     rec.add_argument('--mca2-prompt', help='MCA2: SAM 3.1 text prompt that selects the subject, e.g. dog.')
     rec.add_argument('--mca2-mask-video', type=Path, help='MCA2: subject mask video (white on black) instead of SAM 3.1.')
+    rec.add_argument('--mca2-contacts', help='MCA2 correction: comma-separated contact joints (default: the rig\'s low leg ends).')
     rec.add_argument('--correction', action=argparse.BooleanOptionalAction)
     rec.add_argument('--rife', action=argparse.BooleanOptionalAction)
     rec.add_argument('--find-person', action='store_true', help='Run the Default person tracker and use its checked people.')
@@ -81,6 +82,7 @@ def parser():
     correct = commands.add_parser('correct', help='Update the selected take correction.')
     correct.add_argument('project', type=Path)
     correct.add_argument('--model', default='exmr', choices=OFFLINE_MODELS)
+    correct.add_argument('--mca2-contacts', help='MCA2: comma-separated contact joints; empty for the rig\'s low leg ends.')
     take_flags(correct)
     correction_flags(correct)
 

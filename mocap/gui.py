@@ -61,6 +61,7 @@ STAGES.update(flow_vidihand_camera='Estimate First-Person Camera',vidihand_track
 STAGES['gemx_reconstruct']='Reconstruct Native SOMA / GEM-X'
 STAGES['gemx_correct']='Motion Correction / GEM-X'
 STAGES['mca2_reconstruct']='Reconstruct Custom Rig / MCA2'
+STAGES['mca2_correct']='Motion Correction / MCA2'
 STAGES['save_project']='Save Project As'
 STAGES.update(people='Find People',sam31_people='Find People with SAM 3.1',person='Prepare Person Motion',face_track='Track Face')
 STAGES.update(flow_camera='Estimate Scene Camera / VGGT-Omega', flow_features='Extract Body and Hand Features / SAM', flowhmr='Reconstruct Motion / FlowHMR', flow_export='Prepare FlowHMR Preview and FBX', import_model='Import Model')
@@ -776,7 +777,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Mca2W
         self.auto_floor.setEnabled(not self.busy and flat)
         self.floor_height.setEnabled(not self.busy and flat and not self.auto_floor.isChecked())
         self.correction_button.setEnabled(not self.busy and not self.contact_saving and self.project is not None and
-            tool.key!='mca2' and (result_is_current(self.project, 'initial') if tool.key=='gemx' else
+            (result_is_current(self.project, 'initial') if tool.key in ('gemx','mca2') else
              (self.project/RESULTS[base_result(self.active_result)][0]).exists()))
         self.slider.trim_enabled = not self.busy and self.info is not None
         object_contacts=self.slider.object_contact_bounds is not None
@@ -1108,7 +1109,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Mca2W
         if manifest.get('pipeline',{}).get('model')=='gemx':
             self.restore_gemx_options(manifest.get('gemx_options',{}))
         if manifest.get('pipeline',{}).get('model')=='mca2':
-            self.restore_mca2_options(manifest.get('mca2_options',{}))
+            self.restore_mca2_options(manifest.get('mca2_options',{}),manifest.get('mca2_correction',{}))
         if manifest.get('pipeline',{}).get('model')=='mamma':
             group=(project/manifest.get('people_root','.')).resolve()
             if (group/'mamma_pending.json').exists():
@@ -1548,6 +1549,10 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Mca2W
             self.status.setText('Contact-lock timing was not saved. Edit or reset the tracks to retry saving.');return
         self.save_correction_options()
         kind=self.selected_result(True)
+        if self.model_choice.currentData()=='mca2':
+            if not self.save_mca2_correction():return
+            self.start_jobs([('mca2_correct',['--project',str(self.project),'--result','corrected_initial'])])
+            return
         if self.model_choice.currentData()=='gemx':
             self.start_jobs([('gemx_correct',['--project',str(self.project),'--result',kind])], refresh_characters=True)
             return
@@ -1960,6 +1965,9 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Mca2W
             self.update_task_progress()
         elif kind == 'face_ready':
             self.update_face_overlay(refresh=True)
+        elif kind == 'mca2_corrected':
+            if self.project == Path(event['project']):
+                self.set_active_result('corrected_initial')
         elif kind == 'gemx_corrected':
             if self.project == Path(event['project']):
                 self.set_active_result('corrected_initial')
@@ -2182,7 +2190,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Mca2W
         display_kind=self.active_result
         corrected=display_kind.startswith('corrected_')
         native_soma=self.model_choice.currentData()=='gemx'
-        if native_soma and corrected and (display_kind+'_joints' not in data.arrays or not result_is_current(self.project, display_kind, ignore_contacts=True)):
+        native_rig=native_soma or self.model_choice.currentData()=='mca2'
+        if native_rig and corrected and (display_kind+'_joints' not in data.arrays or not result_is_current(self.project, display_kind, ignore_contacts=True)):
             display_kind='initial'
         name = display_kind + "_joints"
         from .result_artifacts import artifacts_current
@@ -2192,8 +2201,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Mca2W
         available = name in data.arrays and (current or pending)
         self.correction_note.hide()
         self.refine_preview_note.hide()
-        if native_soma and display_kind != self.active_result:
-            self.correction_note.setText('Showing original SOMA motion. Use Apply Correction to update it.')
+        if native_rig and display_kind != self.active_result:
+            self.correction_note.setText('Showing original ' + ('SOMA' if native_soma else 'rig') + ' motion. Use Apply Correction to update it.')
             self.correction_note.show()
         if not available:
             result = {"initial":MOTION_TOOLS[self.model_choice.currentData()].label, "refined":"HTD", "footmr_initial":"FootMR", "footmr_refined":"HTD + FootMR"}[body_result(self.active_result)]
@@ -2228,7 +2237,6 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Mca2W
         overlay_current=artifacts_current(self.project,display_kind) and result_is_current(self.project,display_kind,ignore_contacts=True)
         overlay_available=overlay_current and overlay_name in data.arrays
         from .bone_overlay import preview_current
-        native_rig=native_soma or self.model_choice.currentData()=='mca2'
         target_current=overlay_available and (display_kind in data.target_assets if native_rig else
             preview_current(self.project,self.active_result,data.target_info.get(self.active_result)))
         camera_name=name if available else overlay_name

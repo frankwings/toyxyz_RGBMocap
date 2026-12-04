@@ -24,7 +24,7 @@ from .take_selection import diagnose_take
 from .workflow_jobs import export_row, grouped_take_jobs, next_job, person_jobs, take_jobs, video_jobs
 
 CAMERA_REFINEMENT_MODELS = ('flowhmr', 'exmr')
-MCA2_FLAGS = ('mca2_rig', 'mca2_facing', 'mca2_prompt', 'mca2_mask_video')
+MCA2_FLAGS = ('mca2_rig', 'mca2_facing', 'mca2_prompt', 'mca2_mask_video', 'mca2_contacts')
 
 
 def manifest(project):
@@ -465,10 +465,41 @@ def prepare_people_scene(root, env, report):
         run_process(command, 'Prepare shared scene', env, report, env['RGB_MOCAP_RESOURCE_SAFETY'] == '1')
 
 
+def correct_mca2(args, report):
+    """Custom-rig contacts on the selected MCA2 takes; the human options do not apply."""
+    from .mca2_correct import KIND, options
+    human = [name for name in ('preset', 'mode', 'floor', 'pelvis_offset', 'foot_lock', 'hand_lock', 'body_contact',
+                               'hand_floor_guard', 'knee_pin', 'compute') if getattr(args, name, None) is not None]
+    if human or args.auto_floor:
+        raise ValueError('MCA2 correction uses --mca2-contacts; the human correction options do not apply.')
+    root, _, rows = select_takes(args)
+    jobs, updates = [], []
+    for _, path, _ in rows:
+        if not result_is_current(path, 'initial'):
+            raise ValueError(f'{path} has no current MCA2 motion. Reconstruct it first.')
+        state = manifest(path)
+        values = options(state.get('mca2_correction'))
+        if args.mca2_contacts is not None:
+            values = options({'contacts': args.mca2_contacts})
+        state['mca2_correction'] = values
+        updates.append((path, state))
+        jobs.append(('mca2_correct', ['--project', str(path), '--result', KIND]))
+    if args.dry_run:
+        return {'dry_run': True, 'project': str(root), 'result': KIND,
+                'correction': {str(path): state['mca2_correction'] for path, state in updates},
+                'stages': [{'stage': stage, 'project': values[1]} for stage, values in jobs]}
+    for path, state in updates:
+        atomic_json(path / 'project.json', state)
+    run_jobs(jobs, root, environment('auto'), report)
+    return {'project': str(root), 'result': KIND}
+
+
 def correct(args, report):
     from .scene_floor import read_config, save_config
     if args.model == 'mca2':
-        raise ValueError('Motion Correction is not available for MCA2 custom-rig results yet.')
+        return correct_mca2(args, report)
+    if getattr(args, 'mca2_contacts', None) is not None:
+        raise ValueError('--mca2-contacts applies to MCA2.')
     root, group, rows = select_takes(args)
     from .workflow_jobs import scene_correction_jobs
     updates, jobs, compute = [], [], None

@@ -60,6 +60,13 @@ class Mca2Workspace:
         self.mca2_mask_video, self.mca2_mask_browse = file_row(
             'Mask Video (optional)', 'A white-on-black subject mask video with the same frames as the source. '
             'When set, it replaces SAM 3.1.', 'Choose a mask video', 'Video (*.mp4 *.mov *.mkv *.avi)')
+        box.addWidget(QLabel('Contact Joints (correction)'))
+        self.mca2_contacts = QLineEdit()
+        self.mca2_contacts.setPlaceholderText('Automatic: low leg ends')
+        self.mca2_contacts.setToolTip(tooltip_text(
+            'Joints that touch the floor, comma-separated, for Motion Correction with Enable Correction. '
+            'Leave empty to use the rig\'s low leaf joints (paws, hooves). Apply Correction to update.'))
+        box.addWidget(self.mca2_contacts)
         self.mca2_notice = QLabel()
         self.mca2_notice.setObjectName('muted')
         self.mca2_notice.setWordWrap(True)
@@ -72,7 +79,7 @@ class Mca2Workspace:
         return options({'rig': self.mca2_rig.text(), 'facing': self.mca2_facing.currentData(),
                         'prompt': self.mca2_prompt.text() or 'animal', 'mask_video': self.mca2_mask_video.text()})
 
-    def restore_mca2_options(self, value):
+    def restore_mca2_options(self, value, correction=None):
         from .mca2_options import options
         try:
             value = options(value)
@@ -84,8 +91,30 @@ class Mca2Workspace:
         self.mca2_prompt.setText(value['prompt'])
         self.mca2_mask_video.setText(value['mask_video'])
         self.mca2_facing.setCurrentIndex(self.mca2_facing.findData(value['facing']))
+        if correction is not None:
+            from .mca2_correct import options as correction_options
+            try:
+                self.mca2_contacts.setText(correction_options(correction)['contacts'])
+            except ValueError:
+                self.mca2_contacts.setText('')
         for control in (self.mca2_rig, self.mca2_prompt, self.mca2_mask_video, self.mca2_facing):
             control.blockSignals(False)
+
+    def mca2_correction_options(self):
+        from .mca2_correct import options
+        return options({'contacts': self.mca2_contacts.text()})
+
+    def save_mca2_correction(self):
+        from .storage import atomic_json
+        try:
+            path = self.project / 'project.json'
+            state = json.loads(path.read_text(encoding='utf-8'))
+            state['mca2_correction'] = self.mca2_correction_options()
+            atomic_json(path, state)
+        except (OSError, ValueError) as error:
+            self.show_mca2_start_error(str(error))
+            return False
+        return True
 
     def mca2_settings_changed(self, *_):
         if hasattr(self, 'readiness'):
@@ -93,7 +122,7 @@ class Mca2Workspace:
 
     def sync_mca2_controls(self):
         for control in (self.mca2_rig, self.mca2_rig_browse, self.mca2_facing, self.mca2_prompt,
-                        self.mca2_mask_video, self.mca2_mask_browse):
+                        self.mca2_mask_video, self.mca2_mask_browse, self.mca2_contacts):
             control.setEnabled(not self.busy)
         if self.model_choice.currentData() != 'mca2':
             return
@@ -152,8 +181,9 @@ class Mca2Workspace:
                 raise ValueError('Trim to 4–1,800 frames at 30 fps (up to 60 seconds).')
             root = self.workspace_root or single_root(self.video_path, self.info)
             _, jobs = write_jobs('mca2', dict(root=str(root), video=str(self.video_path), start=start, end=end,
-                                              interpolation=interpolation, correct=False,
-                                              correction=self.selected_correction_options(), mca2_options=values))
+                                              interpolation=interpolation, correct=self.motion_correction.isChecked(),
+                                              correction=self.selected_correction_options(), mca2_options=values,
+                                              mca2_correction=self.mca2_correction_options()))
             self.start_jobs(jobs)
         except (OSError, ValueError, RuntimeError) as error:
             self.show_mca2_start_error(str(error))
